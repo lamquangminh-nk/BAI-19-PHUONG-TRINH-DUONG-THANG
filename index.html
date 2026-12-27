@@ -378,6 +378,9 @@
 </div>
 
 <script>
+const SHEET_URL = "https://script.google.com/macros/s/AKfycbx3ENQNf0yylzDw9WFYB-wpyR19ffUVtcXG6C8GjICZJ_FP7n-NXq7S-9QulVaVbOZF/exec";
+const LESSON_NAME = "Bài 19 - Phương trình đường thẳng";
+
 const QUIZ = {
   p1: [
     {
@@ -470,7 +473,6 @@ function drawOxy(x0, y0, a, b, c) {
 
   ctx.clearRect(0, 0, w, h);
 
-  // Lưới tọa độ
   ctx.strokeStyle = '#e2e8f0';
   ctx.lineWidth = 1;
   for (let i = -6; i <= 6; i++) {
@@ -478,13 +480,11 @@ function drawOxy(x0, y0, a, b, c) {
     ctx.beginPath(); ctx.moveTo(0, cy + i * scale); ctx.lineTo(w, cy + i * scale); ctx.stroke();
   }
 
-  // Trục Ox, Oy
   ctx.strokeStyle = '#334155';
   ctx.lineWidth = 1.6;
   ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(w, cy); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, h); ctx.stroke();
 
-  // Đường thẳng ax + by + c = 0
   ctx.strokeStyle = '#1d4ed8';
   ctx.lineWidth = 2.6;
   ctx.beginPath();
@@ -500,7 +500,6 @@ function drawOxy(x0, y0, a, b, c) {
   }
   ctx.stroke();
 
-  // Vectơ pháp tuyến n = (a; b) tại M
   const mx = cx + x0 * scale, my = cy - y0 * scale;
   const len = Math.hypot(a, b) || 1;
   const nx = mx + (a / len) * scale * 1.4;
@@ -511,7 +510,6 @@ function drawOxy(x0, y0, a, b, c) {
   ctx.fillStyle = '#dc2626';
   ctx.beginPath(); ctx.arc(nx, ny, 4, 0, Math.PI * 2); ctx.fill();
 
-  // Điểm M(x0; y0)
   ctx.fillStyle = '#15803d';
   ctx.beginPath(); ctx.arc(mx, my, 5.5, 0, Math.PI * 2); ctx.fill();
   ctx.font = 'bold 13px sans-serif';
@@ -561,6 +559,13 @@ function pickTF(qid, k, val) {
 }
 
 function submitQuiz() {
+  const name = document.getElementById('st-name').value.trim();
+  const cls = document.getElementById('st-class').value.trim();
+  if (!name || !cls) {
+    alert('Vui lòng nhập đầy đủ Họ tên và Lớp trước khi nộp bài để ghi điểm quá trình!');
+    return;
+  }
+
   let p1Right = 0;
   QUIZ.p1.forEach(q => {
     document.querySelectorAll(`#card_${q.id} .opt`).forEach(o => o.classList.remove('is-ok', 'is-err'));
@@ -586,13 +591,39 @@ function submitQuiz() {
 
   const tfScoreMap = { 0: 0, 1: 0.5, 2: 1.25, 3: 2.5, 4: 5.0 };
   const total = p1Right * 2.5 + tfScoreMap[tfRight];
-  const name = document.getElementById('st-name').value || 'Học sinh';
-  const cls = document.getElementById('st-class').value || '';
+  const detailText = `Phần I: ${p1Right}/2, Phần II: ${tfRight}/4 ý đúng`;
+
+  const attemptKey = `attempt_${LESSON_NAME}_${name}_${cls}`;
+  const attempt = (parseInt(localStorage.getItem(attemptKey) || "0", 10)) + 1;
+  localStorage.setItem(attemptKey, attempt);
 
   document.getElementById('res-score').textContent = `${total.toFixed(2).replace('.', ',')} / 10`;
-  document.getElementById('res-detail').textContent = `${name}${cls ? ' - Lớp ' + cls : ''} · Phần I: ${p1Right}/2 · Phần II: ${tfRight}/4 ý đúng`;
+  document.getElementById('res-detail').textContent = `${name} - Lớp ${cls} · ${detailText} · Lần ${attempt} (Đang gửi điểm...)`;
   document.getElementById('result-box').classList.add('show');
-  lastSummary = `Kết quả Bài 19 (Phương trình đường thẳng)\nHọc sinh: ${name}${cls ? ' (' + cls + ')' : ''}\nĐiểm: ${total.toFixed(2).replace('.', ',')}/10 (Phần I: ${p1Right}/2, Phần II: ${tfRight}/4 ý đúng)`;
+  lastSummary = `Kết quả ${LESSON_NAME}\nHọc sinh: ${name} (${cls})\nĐiểm: ${total.toFixed(2).replace('.', ',')}/10 (${detailText}) - Lần ${attempt}`;
+
+  if (SHEET_URL && SHEET_URL.startsWith("https://")) {
+    fetch(SHEET_URL, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({
+        name: name,
+        className: cls,
+        lesson: LESSON_NAME,
+        score: total,
+        detail: detailText,
+        attempt: attempt
+      })
+    })
+    .then(() => {
+      document.getElementById('res-detail').textContent = `${name} - Lớp ${cls} · ${detailText} · Lần ${attempt} (Đã lưu điểm vào sổ!)`;
+    })
+    .catch(() => {
+      document.getElementById('res-detail').textContent = `${name} - Lớp ${cls} · ${detailText} · Lần ${attempt} (Lỗi gửi, vui lòng chép kết quả gửi Zalo)`;
+    });
+  }
+
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
