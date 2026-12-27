@@ -355,9 +355,6 @@
         </div>
         <div style="font-size:1.9rem; font-weight:900;" id="res-score">0,00 / 10</div>
       </div>
-      <div style="margin-top:12px;">
-        <button class="btn" style="color:var(--primary-dark);" onclick="copyZalo()">Chép kết quả gửi Zalo</button>
-      </div>
     </div>
 
     <div class="card">
@@ -428,7 +425,6 @@ const QUIZ = {
 
 let userP1 = {};
 let userP2 = {};
-let lastSummary = "";
 
 function showTab(name, btn) {
   document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
@@ -491,157 +487,4 @@ function drawOxy(x0, y0, a, b, c) {
   if (b !== 0) {
     const x1 = -6, y1 = -(a * x1 + c) / b;
     const x2 = 6, y2 = -(a * x2 + c) / b;
-    ctx.moveTo(cx + x1 * scale, cy - y1 * scale);
-    ctx.lineTo(cx + x2 * scale, cy - y2 * scale);
-  } else {
-    const x = -c / a;
-    ctx.moveTo(cx + x * scale, 0);
-    ctx.lineTo(cx + x * scale, h);
-  }
-  ctx.stroke();
-
-  const mx = cx + x0 * scale, my = cy - y0 * scale;
-  const len = Math.hypot(a, b) || 1;
-  const nx = mx + (a / len) * scale * 1.4;
-  const ny = my - (b / len) * scale * 1.4;
-  ctx.strokeStyle = '#dc2626';
-  ctx.lineWidth = 2.4;
-  ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(nx, ny); ctx.stroke();
-  ctx.fillStyle = '#dc2626';
-  ctx.beginPath(); ctx.arc(nx, ny, 4, 0, Math.PI * 2); ctx.fill();
-
-  ctx.fillStyle = '#15803d';
-  ctx.beginPath(); ctx.arc(mx, my, 5.5, 0, Math.PI * 2); ctx.fill();
-  ctx.font = 'bold 13px sans-serif';
-  ctx.fillText(`M(${x0};${y0})`, mx + 8, my - 8);
-}
-
-function renderQuiz() {
-  const el = document.getElementById('quiz-container');
-  let html = '<h3 style="color:var(--primary-dark);">Phần I. Trắc nghiệm nhiều lựa chọn (2,5 điểm/câu)</h3>';
-  QUIZ.p1.forEach(q => {
-    html += `<div class="q-card" id="card_${q.id}">
-      <div><strong>Câu ${q.num}.</strong> ${q.text}</div>
-      <div class="opts">
-        ${q.options.map(o => `<label class="opt" id="opt_${q.id}_${o.k}">
-          <input type="radio" name="${q.id}" value="${o.k}" onchange="userP1['${q.id}']='${o.k}'" />
-          <span><strong>${o.k}.</strong> ${o.t}</span>
-        </label>`).join('')}
-      </div>
-      <div class="sol" id="sol_${q.id}">${q.sol}</div>
-    </div>`;
-  });
-
-  html += '<h3 style="color:var(--primary-dark);">Phần II. Trắc nghiệm Đúng/Sai (tối đa 5,0 điểm)</h3>';
-  QUIZ.p2.forEach(q => {
-    html += `<div class="q-card" id="card_${q.id}">
-      <div><strong>Câu ${q.num}.</strong> ${q.text}</div>
-      <div style="margin-top:8px;">
-        ${q.items.map(it => `<div class="tf-row" id="tfrow_${q.id}_${it.k}">
-          <div><strong>${it.k})</strong> ${it.t}</div>
-          <div style="display:flex; gap:6px;">
-            <button type="button" class="tf-btn" id="tf_${q.id}_${it.k}_T" onclick="pickTF('${q.id}','${it.k}',true)">Đúng</button>
-            <button type="button" class="tf-btn" id="tf_${q.id}_${it.k}_F" onclick="pickTF('${q.id}','${it.k}',false)">Sai</button>
-          </div>
-        </div>`).join('')}
-      </div>
-      <div class="sol" id="sol_${q.id}">${q.sol}</div>
-    </div>`;
-  });
-  el.innerHTML = html;
-}
-
-function pickTF(qid, k, val) {
-  if (!userP2[qid]) userP2[qid] = {};
-  userP2[qid][k] = val;
-  document.getElementById(`tf_${qid}_${k}_T`).classList.toggle('active', val === true);
-  document.getElementById(`tf_${qid}_${k}_F`).classList.toggle('active', val === false);
-}
-
-function submitQuiz() {
-  const name = document.getElementById('st-name').value.trim();
-  const cls = document.getElementById('st-class').value.trim();
-  if (!name || !cls) {
-    alert('Vui lòng nhập đầy đủ Họ tên và Lớp trước khi nộp bài để ghi điểm quá trình!');
-    return;
-  }
-
-  let p1Right = 0;
-  QUIZ.p1.forEach(q => {
-    document.querySelectorAll(`#card_${q.id} .opt`).forEach(o => o.classList.remove('is-ok', 'is-err'));
-    document.getElementById(`opt_${q.id}_${q.ans}`).classList.add('is-ok');
-    const ok = userP1[q.id] === q.ans;
-    if (ok) p1Right++;
-    else if (userP1[q.id]) document.getElementById(`opt_${q.id}_${userP1[q.id]}`).classList.add('is-err');
-    document.getElementById(`card_${q.id}`).className = 'q-card ' + (ok ? 'ok' : 'err');
-    document.getElementById(`sol_${q.id}`).classList.add('show');
-  });
-
-  let tfRight = 0;
-  QUIZ.p2.forEach(q => {
-    const u = userP2[q.id] || {};
-    q.items.forEach(it => {
-      const row = document.getElementById(`tfrow_${q.id}_${it.k}`);
-      const ok = u[it.k] === it.ans;
-      if (ok) tfRight++;
-      row.className = 'tf-row ' + (ok ? 'is-ok' : 'is-err');
-    });
-    document.getElementById(`sol_${q.id}`).classList.add('show');
-  });
-
-  const tfScoreMap = { 0: 0, 1: 0.5, 2: 1.25, 3: 2.5, 4: 5.0 };
-  const total = p1Right * 2.5 + tfScoreMap[tfRight];
-  const detailText = `Phần I: ${p1Right}/2, Phần II: ${tfRight}/4 ý đúng`;
-
-  const attemptKey = `attempt_${LESSON_NAME}_${name}_${cls}`;
-  const attempt = (parseInt(localStorage.getItem(attemptKey) || "0", 10)) + 1;
-  localStorage.setItem(attemptKey, attempt);
-
-  document.getElementById('res-score').textContent = `${total.toFixed(2).replace('.', ',')} / 10`;
-  document.getElementById('res-detail').textContent = `${name} - Lớp ${cls} · ${detailText} · Lần ${attempt} (Đang gửi điểm...)`;
-  document.getElementById('result-box').classList.add('show');
-  lastSummary = `Kết quả ${LESSON_NAME}\nHọc sinh: ${name} (${cls})\nĐiểm: ${total.toFixed(2).replace('.', ',')}/10 (${detailText}) - Lần ${attempt}`;
-
-  if (SHEET_URL && SHEET_URL.startsWith("https://")) {
-    fetch(SHEET_URL, {
-      method: "POST",
-      mode: "no-cors",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({
-        name: name,
-        className: cls,
-        lesson: LESSON_NAME,
-        score: total,
-        detail: detailText,
-        attempt: attempt
-      })
-    })
-    .then(() => {
-      document.getElementById('res-detail').textContent = `${name} - Lớp ${cls} · ${detailText} · Lần ${attempt} (Đã lưu điểm vào sổ!)`;
-    })
-    .catch(() => {
-      document.getElementById('res-detail').textContent = `${name} - Lớp ${cls} · ${detailText} · Lần ${attempt} (Lỗi gửi, vui lòng chép kết quả gửi Zalo)`;
-    });
-  }
-
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-}
-
-function copyZalo() {
-  if (!lastSummary) return;
-  navigator.clipboard.writeText(lastSummary).then(() => alert('Đã chép kết quả! Bạn dán vào Zalo gửi thầy/cô nhé.'));
-}
-
-function resetQuiz() {
-  userP1 = {};
-  userP2 = {};
-  document.getElementById('result-box').classList.remove('show');
-  renderQuiz();
-  if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([document.getElementById('quiz-container')]);
-}
-
-updateSim();
-renderQuiz();
-</script>
-</body>
-</html>
+    ctx.moveTo(cx + x1 * scale,
